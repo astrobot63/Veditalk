@@ -174,7 +174,14 @@ function appendSafeReplyNode(parent, node, fencedCode) {
 function renderAssistantReply(container, text) {
   const fragment = document.createDocumentFragment();
   const fencedCode = [];
-  const prepared = text.replace(/```([^\r\n`]*)\r?\n([\s\S]*?)(?:```|$)/g, (_match, language, code) => {
+  const normalizedText = String(text)
+    .replace(/&#(?:x([\da-f]{1,6})|(\d{1,7}));/gi, (match, hex, decimal) => {
+      const codePoint = parseInt(hex || decimal, hex ? 16 : 10);
+      return codePoint <= 0x10ffff ? String.fromCodePoint(codePoint) : match;
+    })
+    .replace(/\\([*_])/g, '$1')
+    .replace(/\*\s+\*([A-Za-z][^*\n]*:\*)/g, '*$1');
+  const prepared = normalizedText.replace(/```([^\r\n`]*)\r?\n([\s\S]*?)(?:```|$)/g, (_match, language, code) => {
     const index = fencedCode.push({ language: language.trim().split(/\s+/)[0] || '', code }) - 1;
     return `<veditalk-code-block data-code-index="${index}"></veditalk-code-block>`;
   });
