@@ -56,13 +56,110 @@ function renderHistory() {
 }
 const SAFE_REPLY_TAGS = new Set(['a', 'b', 'blockquote', 'br', 'code', 'del', 'em', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr', 'i', 'li', 'ol', 'p', 'pre', 's', 'small', 'span', 'strong', 'u', 'ul', 'big']);
 const DROP_REPLY_TAGS = new Set(['script', 'style', 'iframe', 'object', 'embed', 'svg', 'math', 'form', 'input', 'button', 'img', 'video', 'audio']);
+const MATHML_NS = 'http://www.w3.org/1998/Math/MathML';
+const LATEX_SYMBOLS = {
+  alpha: ['α', 'mi'], beta: ['β', 'mi'], gamma: ['γ', 'mi'], delta: ['δ', 'mi'], epsilon: ['ε', 'mi'], theta: ['θ', 'mi'], lambda: ['λ', 'mi'], mu: ['μ', 'mi'], pi: ['π', 'mi'], rho: ['ρ', 'mi'], sigma: ['σ', 'mi'], phi: ['φ', 'mi'], omega: ['ω', 'mi'],
+  Gamma: ['Γ', 'mi'], Delta: ['Δ', 'mi'], Theta: ['Θ', 'mi'], Lambda: ['Λ', 'mi'], Pi: ['Π', 'mi'], Sigma: ['Σ', 'mi'], Phi: ['Φ', 'mi'], Omega: ['Ω', 'mi'], zeta: ['ζ', 'mi'],
+  sum: ['∑', 'mo'], prod: ['∏', 'mo'], int: ['∫', 'mo'], oint: ['∮', 'mo'], infty: ['∞', 'mo'], cdot: ['·', 'mo'], times: ['×', 'mo'], div: ['÷', 'mo'], pm: ['±', 'mo'], mp: ['∓', 'mo'],
+  le: ['≤', 'mo'], leq: ['≤', 'mo'], ge: ['≥', 'mo'], geq: ['≥', 'mo'], neq: ['≠', 'mo'], approx: ['≈', 'mo'], equiv: ['≡', 'mo'], to: ['→', 'mo'], rightarrow: ['→', 'mo'], leftarrow: ['←', 'mo'], in: ['∈', 'mo'], notin: ['∉', 'mo'], times: ['×', 'mo'], partial: ['∂', 'mo'], nabla: ['∇', 'mo'],
+  lbrace: ['{', 'mo'], rbrace: ['}', 'mo'], langle: ['⟨', 'mo'], rangle: ['⟩', 'mo'], quad: ['\u00a0\u00a0', 'mtext'],qquad: ['\u00a0\u00a0\u00a0\u00a0', 'mtext']
+};
+
+function mathNode(name, text = '') {
+  const node = document.createElementNS(MATHML_NS, name);
+  if (text) node.textContent = text;
+  return node;
+}
+
+function renderLatexMath(parent, source, display = false) {
+  const wrapper = document.createElement(display ? 'div' : 'span');
+  wrapper.className = display ? 'math-display' : 'math-inline';
+  const math = mathNode('math');
+  math.setAttribute('display', display ? 'block' : 'inline');
+  const tokens = source.match(/\\[a-zA-Z]+|\\.|[{}_^]|\d+(?:\.\d+)?|[A-Za-z]+|\s+|[^\s]/g) || [];
+  let index = 0;
+
+  function group() {
+    while (/^\s+$/.test(tokens[index] || '')) index++;
+    if (tokens[index] !== '{') return atom();
+    index++;
+    const row = parseRow(true);
+    if (tokens[index] === '}') index++;
+    return row;
+  }
+
+  function atom() {
+    const token = tokens[index++];
+    if (!token) return mathNode('mrow');
+    if (token === '{') { index--; return group(); }
+    if (/^\\(?:frac|dfrac|tfrac)$/.test(token)) {
+      const fraction = mathNode('mfrac'); fraction.append(group(), group()); return fraction;
+    }
+    if (token === '\\sqrt') {
+      const root = mathNode('msqrt'); root.append(group()); return root;
+    }
+    if (/^\\(?:left|right|displaystyle|textstyle)$/.test(token)) return atom();
+    if (/^\\(?:mathrm|mathbf|mathit|mathbb|operatorname|text)$/.test(token)) {
+      const value = group();
+      const variant = { '\\mathrm': 'normal', '\\mathbf': 'bold', '\\mathit': 'italic', '\\mathbb': 'double-struck' }[token];
+      if (variant) value.setAttribute('mathvariant', variant);
+      return value;
+    }
+    if (token.startsWith('\\')) {
+      const command = token.slice(1);
+      if (command === ',') return mathNode('mspace', ' ');
+      if (command === ';' || command === 'quad' || command === 'qquad') return mathNode('mspace', ' ');
+      if (command === '!' || command === ' ') return mathNode('mspace');
+      if (command === '{' || command === '}' || command === '(' || command === ')' || command === '[' || command === ']') return mathNode('mo', command);
+      const [symbol, kind] = LATEX_SYMBOLS[command] || [command, /^[A-Za-z]+$/.test(command) ? 'mi' : 'mo'];
+      return mathNode(kind, symbol);
+    }
+    if (/^\s+$/.test(token)) return mathNode('mspace', ' ');
+    if (/^\d/.test(token)) return mathNode('mn', token);
+    if (/^[A-Za-z]+$/.test(token)) return mathNode('mi', token);
+    return mathNode('mo', token);
+  }
+
+  function parseRow(stopAtBrace = false) {
+    const row = mathNode('mrow');
+    while (index < tokens.length) {
+      if (tokens[index] === '}' && stopAtBrace) break;
+      if (tokens[index] === '}' && !stopAtBrace) { index++; continue; }
+      let base = atom();
+      let subscript = null, superscript = null;
+      while (tokens[index] === '_' || tokens[index] === '^') {
+        const marker = tokens[index++];
+        const value = group();
+        if (marker === '_') subscript = value; else superscript = value;
+      }
+      if (subscript && superscript) {
+        const combined = mathNode('msubsup'); combined.append(base, subscript, superscript); base = combined;
+      } else if (subscript) {
+        const combined = mathNode('msub'); combined.append(base, subscript); base = combined;
+      } else if (superscript) {
+        const combined = mathNode('msup'); combined.append(base, superscript); base = combined;
+      }
+      row.append(base);
+    }
+    return row;
+  }
+
+  math.append(parseRow());
+  wrapper.append(math);
+  parent.append(wrapper);
+}
 
 function appendInlineFormatting(parent, text) {
-  const pattern = /(\*\*[^*\n]+\*\*|__[^_\n]+__|~~[^~\n]+~~|\*[^*\n]+\*|_[^_\n]+_|`[^`\n]+`)/g;
+  const pattern = /(\\\([\s\S]+?\\\)|\$(?!\$)[^$\n]+\$(?!\$)|\*\*[^*\n]+\*\*|__[^_\n]+__|~~[^~\n]+~~|\*[^*\n]+\*|_[^_\n]+_|`[^`\n]+`)/g;
   let cursor = 0;
   for (const match of text.matchAll(pattern)) {
     parent.append(document.createTextNode(text.slice(cursor, match.index)));
     const token = match[0];
+    if (token.startsWith('\\(') || token.startsWith('$')) {
+      renderLatexMath(parent, token.startsWith('\\(') ? token.slice(2, -2) : token.slice(1, -1));
+      cursor = match.index + token.length;
+      continue;
+    }
     let tag = 'span', value = token;
     if (token.startsWith('**') || token.startsWith('__')) { tag = 'strong'; value = token.slice(2, -2); }
     else if (token.startsWith('~~')) { tag = 'del'; value = token.slice(2, -2); }
@@ -86,6 +183,9 @@ function appendFormattedText(parent, text) {
     } else if (/^\s*>\s?/.test(line)) {
       const quote = document.createElement('blockquote');
       appendInlineFormatting(quote, line.replace(/^\s*>\s?/, '')); parent.append(quote);
+    } else if (/^\s*[([{]?\s*\\(?:frac|sum|prod|int|oint|sqrt|zeta|alpha|beta|gamma|delta|theta|lambda|pi|sigma|phi|omega|infty)\b/.test(line) && !/[.!?]\s/.test(line)) {
+      const expression = line.trim().replace(/^[([{]\s*/, '').replace(/\s*[)\]}]$/, '');
+      renderLatexMath(parent, expression);
     } else {
       appendInlineFormatting(parent, line);
       if (index < lines.length - 1) parent.append(document.createElement('br'));
@@ -139,7 +239,7 @@ function appendCodeBlock(parent, source, language = '') {
   appendHighlightedCode(code, source); pre.append(code); wrapper.append(toolbar, pre); parent.append(wrapper);
 }
 
-function appendSafeReplyNode(parent, node, fencedCode) {
+function appendSafeReplyNode(parent, node, fencedCode, mathExpressions) {
   if (node.nodeType === Node.TEXT_NODE) { appendFormattedText(parent, node.nodeValue || ''); return; }
   if (node.nodeType !== Node.ELEMENT_NODE) return;
   const tag = node.tagName.toLowerCase();
@@ -147,6 +247,11 @@ function appendSafeReplyNode(parent, node, fencedCode) {
     const index = Number(node.getAttribute('data-code-index'));
     const block = fencedCode[index];
     if (block) appendCodeBlock(parent, block.code, block.language);
+    return;
+  }
+  if (tag === 'veditalk-math-block') {
+    const expression = mathExpressions[Number(node.getAttribute('data-math-index'))];
+    if (expression) renderLatexMath(parent, expression, true);
     return;
   }
   if (tag === 'pre') {
@@ -157,7 +262,7 @@ function appendSafeReplyNode(parent, node, fencedCode) {
   }
   if (DROP_REPLY_TAGS.has(tag)) return;
   if (!SAFE_REPLY_TAGS.has(tag)) {
-    for (const child of node.childNodes) appendSafeReplyNode(parent, child, fencedCode);
+    for (const child of node.childNodes) appendSafeReplyNode(parent, child, fencedCode, mathExpressions);
     return;
   }
   const element = document.createElement(tag === 'big' ? 'span' : tag);
@@ -167,13 +272,14 @@ function appendSafeReplyNode(parent, node, fencedCode) {
     if (/^(https?:|mailto:)/i.test(href)) { element.href = href; element.target = '_blank'; element.rel = 'noopener noreferrer'; }
   }
   if (tag === 'code') element.textContent = node.textContent || '';
-  else for (const child of node.childNodes) appendSafeReplyNode(element, child, fencedCode);
+  else for (const child of node.childNodes) appendSafeReplyNode(element, child, fencedCode, mathExpressions);
   parent.append(element);
 }
 
 function renderAssistantReply(container, text) {
   const fragment = document.createDocumentFragment();
   const fencedCode = [];
+  const mathExpressions = [];
   const normalizedText = String(text)
     .replace(/&#(?:x([\da-f]{1,6})|(\d{1,7}));/gi, (match, hex, decimal) => {
       const codePoint = parseInt(hex || decimal, hex ? 16 : 10);
@@ -181,12 +287,16 @@ function renderAssistantReply(container, text) {
     })
     .replace(/\\([*_])/g, '$1')
     .replace(/\*\s+\*([A-Za-z][^*\n]*:\*)/g, '*$1');
-  const prepared = normalizedText.replace(/```([^\r\n`]*)\r?\n([\s\S]*?)(?:```|$)/g, (_match, language, code) => {
+  let prepared = normalizedText.replace(/```([^\r\n`]*)\r?\n([\s\S]*?)(?:```|$)/g, (_match, language, code) => {
     const index = fencedCode.push({ language: language.trim().split(/\s+/)[0] || '', code }) - 1;
     return `<veditalk-code-block data-code-index="${index}"></veditalk-code-block>`;
   });
+  prepared = prepared.replace(/\\\[([\s\S]+?)\\\]|\$\$([\s\S]+?)\$\$/g, (_match, bracketMath, dollarMath) => {
+    const index = mathExpressions.push(bracketMath || dollarMath) - 1;
+    return `<veditalk-math-block data-math-index="${index}"></veditalk-math-block>`;
+  });
   const parsed = new DOMParser().parseFromString(prepared, 'text/html');
-  for (const node of parsed.body.childNodes) appendSafeReplyNode(fragment, node, fencedCode);
+  for (const node of parsed.body.childNodes) appendSafeReplyNode(fragment, node, fencedCode, mathExpressions);
   container.append(fragment);
 }
 
@@ -399,7 +509,8 @@ function getChatPreferences() {
     medium: 'Use emojis occasionally when they fit the conversation.',
     more: 'Use emojis often to add warmth and expression, while keeping answers readable.'
   }[preferences.emojis];
-  return [style, emoji].filter(Boolean).join('\n');
+  const math = 'For mathematical expressions, use \\( ... \\) inline or \\[ ... \\] on separate lines. Keep equations out of code blocks.';
+  return [style, emoji, math].filter(Boolean).join('\n');
 }
 
 async function sendMessage(text) {
