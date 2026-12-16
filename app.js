@@ -343,7 +343,7 @@ async function generateChatTitle(chat) {
         window.setTimeout(() => { if (chats.some(item => item.id === chat.id) && !chat.titleGenerating && !chat.titleGenerated) void generateChatTitle(chat); }, 900);
         return;
       }
-      chat.title = title; chat.titleGenerated = true; chat.titleGenerating = false; chat.titleError = '';
+      chat.title = title; chat.titleGenerated = true; chat.titleAttempted = true; chat.titleSource = 'ai'; chat.titleGenerating = false; chat.titleError = '';
       saveChats(); renderHistory(); return;
     } catch (error) {
       lastError = error.message || lastError;
@@ -352,6 +352,7 @@ async function generateChatTitle(chat) {
   if (chat.titleRequestId === requestId && chats.some(item => item.id === chat.id)) {
     chat.title = fallbackChatTitle(chat);
     chat.titleGenerated = true;
+    chat.titleAttempted = true;
     chat.titleGenerating = false;
     chat.titleError = lastError;
     saveChats(); renderHistory();
@@ -366,7 +367,9 @@ async function generateLegacyChatTitles() {
       chat.titleGenerated = false;
       chat.titleNeedsAiTitle = true;
       chatsToName.push(chat);
-    } else if (firstUserMessage && !chat.titleGenerated && chat.title === firstUserMessage.slice(0, 42)) {
+    } else if (firstUserMessage && chat.titleSource !== 'ai' && !chat.titleAttempted && (chat.title === fallbackChatTitle(chat) || (!chat.titleGenerated && chat.title === firstUserMessage.slice(0, 42)))) {
+      chat.titleGenerated = false;
+      chat.titleNeedsAiTitle = true;
       chatsToName.push(chat);
     }
   }
