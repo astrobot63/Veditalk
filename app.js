@@ -294,6 +294,15 @@ function showError(text) { addMessage('assistant', text, { error: true }); }
 function isGenericChatTitle(title) {
   return /^(new\s+(conversation|convo)|conversation|chat|untitled)$/i.test(String(title || '').trim());
 }
+function fallbackChatTitle(chat) {
+  const firstUserMessage = chat.messages.find(message => message.role === 'user')?.content || '';
+  const normalized = firstUserMessage.replace(/\s+/g, ' ').trim();
+  if (!normalized) return 'New conversation';
+  if (/^(hi|hey|hello|hiya|yo|sup|good morning|good afternoon|good evening)[!.?\s]*$/i.test(normalized)) return 'Friendly Hello';
+  const words = normalized.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) || [];
+  const title = words.slice(0, 6).join(' ');
+  return title ? title.charAt(0).toLocaleUpperCase() + title.slice(1) : 'New conversation';
+}
 async function generateChatTitle(chat) {
   if (chat.titleGenerating || chat.titleGenerated) return;
   const requestId = (chat.titleRequestId || 0) + 1;
@@ -326,7 +335,13 @@ async function generateChatTitle(chat) {
       lastError = error.message || lastError;
     }
   }
-  if (chat.titleRequestId === requestId) { chat.titleGenerating = false; chat.titleError = lastError; renderHistory(); }
+  if (chat.titleRequestId === requestId && chats.some(item => item.id === chat.id)) {
+    chat.title = fallbackChatTitle(chat);
+    chat.titleGenerated = true;
+    chat.titleGenerating = false;
+    chat.titleError = lastError;
+    saveChats(); renderHistory();
+  }
 }
 async function generateLegacyChatTitles() {
   for (const chat of chats) {
