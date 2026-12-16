@@ -38,12 +38,20 @@ function renderHistory() {
   if (!chats.length) {
     const empty = document.createElement('div'); empty.className = 'empty-history'; empty.textContent = 'Your conversations will appear here.'; historyList.append(empty); return;
   }
+  let repairedTitle = false;
   for (const chat of [...chats].sort((a, b) => b.updatedAt - a.updatedAt)) {
+    if (isGenericChatTitle(chat.title) && chat.messages?.some(message => message.role === 'user')) {
+      chat.title = fallbackChatTitle(chat);
+      chat.titleGenerated = true;
+      chat.titleGenerating = false;
+      repairedTitle = true;
+    }
     const button = document.createElement('button'); button.className = `history-item${chat.id === currentChatId ? ' active' : ''}`;
     button.textContent = chat.titleGenerating ? 'Naming conversation…' : (chat.title || 'New conversation'); button.title = chat.titleError ? `${button.textContent} — ${chat.titleError}` : button.textContent;
     button.disabled = busy;
     button.addEventListener('click', () => openChat(chat.id)); historyList.append(button);
   }
+  if (repairedTitle) saveChats();
 }
 const SAFE_REPLY_TAGS = new Set(['a', 'b', 'blockquote', 'br', 'code', 'del', 'em', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr', 'i', 'li', 'ol', 'p', 'pre', 's', 'small', 'span', 'strong', 'u', 'ul', 'big']);
 const DROP_REPLY_TAGS = new Set(['script', 'style', 'iframe', 'object', 'embed', 'svg', 'math', 'form', 'input', 'button', 'img', 'video', 'audio']);
