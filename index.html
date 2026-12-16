@@ -1,493 +1,68 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#10111a">
-
-  <meta
-    name="description"
-    content="Veditalk is your AI workspace for chatting, coding, image generation, and document analysis."
-  >
-
-  <title>Veditalk | AI Workspace</title>
-
-  <link rel="stylesheet" href="style.css">
-
-  <script src="https://cdn.jsdelivr.net/npm/appwrite@29.0.0"></script>
-  <script src="script.js" defer></script>
-  <link
-  rel="stylesheet"
-  href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/github-dark.min.css"
-  >
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f7ff">
+  <title>Veditalk — Your AI chat</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/style.css">
 </head>
-
 <body>
-  <div class="app">
-
-    <!-- HEADER -->
-    <header class="topbar">
-
-      <a class="brand" href="#">
-        <span class="brand-icon">V</span>
-        <span>Veditalk</span>
-      </a>
-
-      <div class="header-right">
-
-        <span class="connection-status">
-          <span class="status-dot"></span>
-          PaperOffice
-        </span>
-
-        <span id="accountStatus">Guest mode</span>
-
-        <button
-          id="historyButton"
-          class="header-button hidden"
-          type="button"
-        >
-          History
-        </button>
-
-        <button
-          id="accountButton"
-          class="header-button"
-          type="button"
-        >
-          Log in
-        </button>
-
-        <button
-          id="themeButton"
-          class="icon-button"
-          type="button"
-          title="Toggle theme"
-          aria-label="Toggle theme"
-        >
-          ☼
-        </button>
-
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-top">
+        <a class="brand" href="#" aria-label="Veditalk home"><span class="brand-mark">v</span><span>Veditalk</span></a>
+        <div class="sidebar-actions"><button class="icon-button theme-toggle" id="themeToggle" aria-label="Switch to dark mode" title="Switch to dark mode"><span class="theme-sun">☼</span><span class="theme-moon">☾</span></button><button class="icon-button sidebar-close" id="closeSidebar" aria-label="Close sidebar">×</button></div>
       </div>
-    </header>
-
-
-    <!-- MAIN CONTENT -->
-    <main class="main">
-
-      <!-- WELCOME -->
-      <section class="welcome" id="welcome">
-
-        <div class="welcome-icon">✦</div>
-
-        <p class="eyebrow">
-          YOUR CREATIVE AI WORKSPACE
-        </p>
-
-        <h1>What are we working on?</h1>
-
-        <p class="welcome-description">
-          Chat, code, generate images, or analyze documents.
-        </p>
-
-      </section>
-
-
-      <!-- MODE SWITCHER -->
-      <section class="mode-switch" aria-label="Workspace modes">
-
-        <button
-          class="mode-button active"
-          data-mode="chat"
-          type="button"
-        >
-          <span>💬</span>
-          Normal Chat
-        </button>
-
-        <button
-          class="mode-button"
-          data-mode="coding"
-          type="button"
-        >
-          <span>💻</span>
-          Coding Mode
-        </button>
-
-        <button
-          class="mode-button"
-          data-mode="generate"
-          type="button"
-        >
-          <span>✦</span>
-          Generate Image
-        </button>
-
-        <button
-          class="mode-button"
-          data-mode="analyze"
-          type="button"
-        >
-          <span>▧</span>
-          Read Image / PDF
-        </button>
-
-      </section>
-
-
-      <!-- MESSAGES -->
-      <section
-        id="messages"
-        class="messages"
-        aria-live="polite"
-        aria-label="Conversation"
-      ></section>
-
-
-      <!-- COMPOSER -->
-      <section class="composer-section">
-
-        <!-- FILE PREVIEW -->
-        <div id="filePreview" class="file-preview hidden">
-
-          <span id="fileName"></span>
-
-          <button
-            id="removeFileButton"
-            class="remove-file"
-            type="button"
-            aria-label="Remove attached file"
-          >
-            ×
-          </button>
-
-        </div>
-
-
-        <!-- MESSAGE INPUT -->
-        <div class="composer">
-
-          <textarea
-            id="promptInput"
-            rows="2"
-            maxlength="2000"
-            placeholder="Message Veditalk..."
-            aria-label="Message Veditalk"
-          ></textarea>
-
-
-          <!-- COMPOSER FOOTER -->
-          <div class="composer-bottom">
-
-            <div class="composer-tools">
-
-              <button
-                id="attachButton"
-                class="tool-button"
-                type="button"
-              >
-                ＋ Attach file
-              </button>
-
-              <span id="modeHint">
-                Ask Veditalk anything.
-              </span>
-
-            </div>
-
-
-            <button
-              id="sendButton"
-              class="send-button"
-              type="button"
-            >
-              Send <span>↑</span>
-            </button>
-
+      <button class="new-chat" id="newChat"><span class="plus">＋</span> New chat <kbd>⌘ K</kbd></button>
+      <div class="history-heading"><span>Your chats</span><button id="clearHistory" class="text-button" title="Delete all chats">Clear</button></div>
+      <nav id="historyList" class="history-list" aria-label="Chat history"></nav>
+      <div class="sidebar-bottom-actions"><button class="sidebar-action" id="openSettings"><span>⚙</span> Settings</button><button class="sidebar-action" id="openInfo"><span>ⓘ</span> Info</button></div>
+      <div class="sidebar-bottom"><span class="status-dot"></span><span id="connectionStatus">Ready when you are</span></div>
+    </aside>
+    <div class="sidebar-scrim" id="scrim"></div>
+    <main class="main-area">
+      <header class="topbar">
+        <button class="icon-button mobile-menu" id="openSidebar" aria-label="Open chat history">☰</button>
+        <div class="model-pill"><span class="model-light"></span><span>Veditalk AI</span><span class="model-name">GLM 4.7 Flash</span></div>
+        <div class="top-actions"><button class="icon-button theme-toggle" id="themeToggleTop" aria-label="Switch to dark mode" title="Switch to dark mode"><span class="theme-sun">☼</span><span class="theme-moon">☾</span></button><button class="icon-button more-button" id="newChatTop" aria-label="Start a new chat" title="New chat">＋</button></div>
+      </header>
+      <section class="conversation" id="conversation" aria-live="polite">
+        <div class="welcome" id="welcome">
+          <div class="welcome-mark">v</div>
+          <h1>What can I help with?</h1>
+          <p>Ask anything. Let’s figure it out together.</p>
+          <div class="suggestions">
+            <button class="suggestion" data-prompt="Explain a complicated idea in simple words"><span class="suggestion-icon">✳</span><span>Explain something simply</span><span class="suggestion-arrow">↗</span></button>
+            <button class="suggestion" data-prompt="Help me brainstorm creative ideas for a project"><span class="suggestion-icon">⌁</span><span>Brainstorm new ideas</span><span class="suggestion-arrow">↗</span></button>
+            <button class="suggestion" data-prompt="Help me write a clear and friendly message"><span class="suggestion-icon">✎</span><span>Write something together</span><span class="suggestion-arrow">↗</span></button>
+            <button class="suggestion" data-prompt="Give me a useful plan for learning a new skill"><span class="suggestion-icon">◷</span><span>Make a step-by-step plan</span><span class="suggestion-arrow">↗</span></button>
           </div>
-
-
-          <!-- FILE INPUT -->
-          <input
-            id="fileInput"
-            type="file"
-            accept="image/png,image/jpeg,image/webp,image/tiff,image/bmp,application/pdf,.pdf"
-            hidden
-          >
-
         </div>
-
-
-        <!-- DISCLAIMER -->
-        <p class="disclaimer">
-          AI-generated results may contain mistakes.
-          Don't upload private or sensitive documents.
-        </p>
-
+        <div id="messages" class="messages"></div>
       </section>
-
+      <footer class="composer-wrap">
+        <form class="composer" id="chatForm">
+          <textarea id="promptInput" rows="1" placeholder="Message Veditalk" aria-label="Message Veditalk"></textarea>
+          <div class="composer-tools"><span class="composer-hint">AI can make mistakes. Check important info.</span><button class="send-button" id="sendButton" type="submit" aria-label="Send message" disabled><svg class="send-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-7 7 7-7 7 7"/></svg><svg class="stop-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/></svg></button></div>
+        </form>
+      </footer>
     </main>
-
-
-    <!-- FOOTER -->
-    <footer class="footer">
-
-      <span>Veditalk</span>
-
-      <span>Powered by PaperOffice AI</span>
-
-    </footer>
-
   </div>
-
-
-
-  <!-- AUTHENTICATION OVERLAY -->
-  <div id="authOverlay" class="overlay">
-
-    <section class="auth-card">
-
-      <div class="auth-brand">
-
-        <span class="brand-icon">V</span>
-
-        <span>Veditalk</span>
-
-      </div>
-
-
-      <h2 id="authTitle">
-        Welcome to Veditalk
-      </h2>
-
-
-      <p id="authDescription">
-        Use Veditalk immediately or sign in to save your conversations.
-      </p>
-
-
-      <!-- AUTH OPTIONS -->
-      <div id="authChoice" class="auth-choice">
-
-        <button
-          id="guestButton"
-          class="primary-button"
-          type="button"
-        >
-          Continue as Guest
-        </button>
-
-
-        <button
-          id="showLoginButton"
-          class="secondary-button"
-          type="button"
-        >
-          Log in
-        </button>
-
-
-        <button
-          id="showSignupButton"
-          class="secondary-button"
-          type="button"
-        >
-          Create account
-        </button>
-
-      </div>
-
-
-      <!-- AUTH FORM -->
-      <form id="authForm" class="auth-form hidden">
-
-        <label
-          id="nameLabel"
-          class="hidden"
-          for="authName"
-        >
-          Name
-        </label>
-
-        <input
-          id="authName"
-          class="auth-input hidden"
-          type="text"
-          placeholder="Your name"
-          autocomplete="name"
-        >
-
-
-        <label for="authEmail">
-          Email
-        </label>
-
-        <input
-          id="authEmail"
-          class="auth-input"
-          type="email"
-          placeholder="you@example.com"
-          autocomplete="email"
-          required
-        >
-
-
-        <!-- PASSWORD -->
-        <div id="passwordGroup">
-
-          <label for="authPassword">
-            Password
-          </label>
-
-          <input
-            id="authPassword"
-            class="auth-input"
-            type="password"
-            minlength="8"
-            placeholder="At least 8 characters"
-            autocomplete="current-password"
-          >
-
-        </div>
-
-
-        <!-- EMAIL OTP -->
-        <div id="otpGroup" class="hidden">
-
-          <label for="authOtp">
-            Email code
-          </label>
-
-          <input
-            id="authOtp"
-            class="auth-input"
-            type="text"
-            placeholder="Enter your email code"
-            autocomplete="one-time-code"
-          >
-
-        </div>
-
-
-        <!-- SUBMIT -->
-        <button
-          id="authSubmit"
-          class="primary-button"
-          type="submit"
-        >
-          Continue
-        </button>
-
-
-        <!-- SEND OTP -->
-        <button
-          id="otpSendButton"
-          class="secondary-button hidden"
-          type="button"
-        >
-          Send email code
-        </button>
-
-
-        <!-- BACK -->
-        <button
-          id="authBackButton"
-          class="text-button"
-          type="button"
-        >
-          Back
-        </button>
-
-      </form>
-
-
-      <!-- AUTH FEEDBACK -->
-      <p
-        id="authMessage"
-        class="auth-message"
-        aria-live="polite"
-      ></p>
-
-
-      <p class="auth-footnote">
-        Guest conversations are temporary.
-        Sign in to save conversations.
-      </p>
-
+  <dialog class="settings-dialog" id="settingsDialog" aria-labelledby="settingsTitle">
+    <section class="settings-panel">
+      <header class="settings-header"><div><span class="settings-kicker">PERSONALIZE</span><h2 id="settingsTitle">Settings</h2></div><button class="icon-button" id="closeSettings" aria-label="Close settings">×</button></header>
+      <label class="setting-field"><span class="setting-title">Appearance</span><span class="setting-description">Choose how Veditalk looks.</span><select id="appearanceSetting"><option value="light">Light</option><option value="dark">Dark</option><option value="system">Use device setting</option></select></label>
+      <label class="setting-field"><span class="setting-title">Chat style</span><span class="setting-description">Pick a tone or add your own instructions.</span><select id="chatStyleSetting"><option value="professional">Professional</option><option value="plain">Plain and direct</option><option value="genz">Gen-Z casual</option><option value="custom">Custom instructions</option></select></label>
+      <label class="setting-field custom-style-field" id="customStyleField" hidden><span class="setting-title">Your instructions</span><textarea id="customStyleInput" rows="3" maxlength="600" placeholder="Describe how you want Veditalk to respond"></textarea></label>
+      <label class="setting-field"><span class="setting-title">Emoji amount</span><span class="setting-description">Choose how often replies use emojis.</span><select id="emojiSetting"><option value="less">Less</option><option value="medium">Medium</option><option value="more">More</option></select></label>
+      <p class="settings-note">Your preferences are saved in this browser.</p>
     </section>
-
-  </div>
-
-
-
-  <!-- CONVERSATION HISTORY PANEL -->
-  <aside
-    id="historyPanel"
-    class="history-panel hidden"
-    aria-label="Conversation history"
-  >
-
-    <div class="history-heading">
-
-      <strong>Saved conversations</strong>
-
-      <button
-        id="closeHistoryButton"
-        class="icon-button"
-        type="button"
-        aria-label="Close history"
-      >
-        ×
-      </button>
-
-    </div>
-
-
-    <button
-      id="newChatButton"
-      class="primary-button"
-      type="button"
-    >
-      ＋ New conversation
-    </button>
-
-
-    <div
-      id="historyList"
-      class="history-list"
-    ></div>
-
-  </aside>
-
-
-
-  <!-- TOAST NOTIFICATIONS -->
-  <div
-    id="toast"
-    class="toast"
-    role="status"
-    aria-live="polite"
-  ></div>
-
-  <div id="modeSwitchModal" class="modal-overlay hidden">
-  <div class="modal-box">
-    <h2>Switch mode?</h2>
-
-    <p id="modeSwitchMessage">
-      Changing modes will reset the current chat, but it will be saved to your history.
-    </p>
-
-    <p>Save your current conversation?</p>
-
-    <div class="modal-actions">
-      <button id="cancelModeSwitch">Cancel</button>
-      <button id="confirmModeSwitch">Save</button>
-    </div>
-  </div>
-</div>
-
-  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
+  </dialog>
+  <dialog class="settings-dialog info-dialog" id="infoDialog" aria-labelledby="infoTitle"><section class="settings-panel"><header class="settings-header"><div><span class="settings-kicker">ABOUT VEDITALK</span><h2 id="infoTitle">Hi there! 👋</h2></div><button class="icon-button" id="closeInfo" aria-label="Close info">×</button></header><p class="info-copy">Veditalk is here whenever you need a hand. No login is required, and you can use it as much as you like while Cloudflare AI capacity is available. If capacity runs out, try again later. ✨</p><p class="info-copy info-signoff">Ask questions, explore ideas, or just say hi. 😊</p></section></dialog>
+  <button class="buddy-toggle" id="buddyToggle" aria-label="Summon the Veditalk buddy" title="Summon a little buddy"><span class="buddy-toggle-face"><i></i><i></i></span><span class="buddy-toggle-spark">✦</span></button>
+  <div class="buddy-layer" id="buddyLayer" aria-hidden="true"><div class="buddy-trail" id="buddyTrail"></div><div class="buddy-hearts" id="buddyHearts"></div><div class="buddy-help">Move with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or use the joystick · <kbd>Esc</kbd> to finish</div><div class="buddy" id="buddy" tabindex="0" aria-label="Veditalk buddy. Move with W A S D or the joystick. Press Escape to finish."><span class="buddy-eyes"><i></i><i></i></span><span class="buddy-mouth"></span></div><div class="buddy-joystick" id="buddyJoystick" role="application" aria-label="Movement joystick"><div class="joystick-knob" id="joystickKnob"></div></div></div>
+  <script src="/app.js" defer></script>
 </body>
 </html>
