@@ -327,7 +327,12 @@ async function generateChatTitle(chat) {
       if (attempt) await new Promise(resolve => window.setTimeout(resolve, 900));
       const response = await fetch(CHAT_API_URL, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mode: 'title', model: 'glm', messages: [{ role: 'user', content: transcript }] })
+        body: JSON.stringify({
+          mode: 'chat',
+          model: 'glm',
+          systemInstruction: 'Create a specific, natural title for the conversation. Return only a title of 2 to 6 words, with no quotes or explanation. Use the conversation topic, not a copy of the first message. For a greeting, use a warm title such as Friendly Hello. Never return New conversation, New convo, Chat, Conversation, or Untitled.',
+          messages: [{ role: 'user', content: `Create a title for this conversation:\\n\\n${transcript}` }]
+        })
       });
       const data = await response.json().catch(() => ({}));
       const title = String(data.title || data.response || '').replace(/[\r\n"']/g, ' ').trim().replace(/\s+/g, ' ').slice(0, 56);
