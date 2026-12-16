@@ -2,13 +2,20 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+
   <meta name="theme-color" content="#f8f7ff">
   <title>Veditalk — Your AI chat</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="stylesheet" href="/style.css?v=buddy-header-20261216">
+  <link rel="manifest" href="/manifest.json" />
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/pwabuilder-sw.js');
+  }
+</script>
+<meta name="google-site-verification" content="le_4AFcVpSYuguNqkQrz4UMXNLQ6eP8UP914fkVMOp0" />
 </head>
-  <meta name="google-site-verification" content="le_4AFcVpSYuguNqkQrz4UMXNLQ6eP8UP914fkVMOp0" />
 <body>
   <div class="app-shell">
     <aside class="sidebar" id="sidebar">
