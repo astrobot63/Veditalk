@@ -344,12 +344,22 @@ async function generateChatTitle(chat) {
   }
 }
 async function generateLegacyChatTitles() {
+  const chatsToName = [];
   for (const chat of chats) {
     const firstUserMessage = chat.messages.find(message => message.role === 'user')?.content || '';
-    if (isGenericChatTitle(chat.title)) chat.titleGenerated = false;
-    if (firstUserMessage && (isGenericChatTitle(chat.title) || (!chat.titleGenerated && chat.title === firstUserMessage.slice(0, 42)))) {
-      await generateChatTitle(chat);
+    if (firstUserMessage && isGenericChatTitle(chat.title)) {
+      chat.title = fallbackChatTitle(chat);
+      chat.titleGenerated = false;
+      chat.titleNeedsAiTitle = true;
+      chatsToName.push(chat);
+    } else if (firstUserMessage && !chat.titleGenerated && chat.title === firstUserMessage.slice(0, 42)) {
+      chatsToName.push(chat);
     }
+  }
+  saveChats(); renderHistory();
+  for (const chat of chatsToName) {
+    await generateChatTitle(chat);
+    chat.titleNeedsAiTitle = false;
   }
   saveChats(); renderHistory();
 }
@@ -373,6 +383,7 @@ async function sendMessage(text) {
   let chat = currentChat();
   if (!chat) { chat = { id: makeId(), title: 'New conversation', messages: [], updatedAt: Date.now() }; chats.push(chat); currentChatId = chat.id; }
   const userTimestamp = Date.now(); chat.messages.push({ role: 'user', content: prompt, createdAt: userTimestamp }); chat.updatedAt = userTimestamp;
+  if (!chat.titleGenerated && isGenericChatTitle(chat.title)) chat.title = fallbackChatTitle(chat);
   welcomeEl.hidden = true; addMessage('user', prompt, { messageIndex: chat.messages.length - 1, timestamp: userTimestamp }); input.value = ''; input.style.height = 'auto'; sendButton.disabled = true; saveChats(); renderHistory();
   const typingRow = addMessage('assistant', '', { typing: true }); setBusy(true);
   try {
