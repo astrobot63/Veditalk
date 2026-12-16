@@ -42,12 +42,13 @@ function renderHistory() {
   for (const chat of [...chats].sort((a, b) => b.updatedAt - a.updatedAt)) {
     if (isGenericChatTitle(chat.title) && chat.messages?.some(message => message.role === 'user')) {
       chat.title = fallbackChatTitle(chat);
-      chat.titleGenerated = true;
+      chat.titleGenerated = false;
       chat.titleGenerating = false;
+      chat.titleNeedsAiTitle = true;
       repairedTitle = true;
     }
     const button = document.createElement('button'); button.className = `history-item${chat.id === currentChatId ? ' active' : ''}`;
-    button.textContent = chat.titleGenerating ? 'Naming conversation…' : (chat.title || 'New conversation'); button.title = chat.titleError ? `${button.textContent} — ${chat.titleError}` : button.textContent;
+    button.textContent = chat.title || 'New conversation'; button.title = button.textContent;
     button.disabled = busy;
     button.addEventListener('click', () => openChat(chat.id)); historyList.append(button);
   }
@@ -355,8 +356,8 @@ async function generateLegacyChatTitles() {
   const chatsToName = [];
   for (const chat of chats) {
     const firstUserMessage = chat.messages.find(message => message.role === 'user')?.content || '';
-    if (firstUserMessage && isGenericChatTitle(chat.title)) {
-      chat.title = fallbackChatTitle(chat);
+    if (firstUserMessage && (chat.titleNeedsAiTitle || isGenericChatTitle(chat.title))) {
+      if (isGenericChatTitle(chat.title)) chat.title = fallbackChatTitle(chat);
       chat.titleGenerated = false;
       chat.titleNeedsAiTitle = true;
       chatsToName.push(chat);
